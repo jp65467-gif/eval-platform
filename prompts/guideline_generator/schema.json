@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["markdown", "dos", "donts", "pitfalls", "calibration_examples"],
+  "properties": {
+    "markdown": { "type": "string" },
+    "dos": { "type": "array", "items": { "type": "string" } },
+    "donts": { "type": "array", "items": { "type": "string" } },
+    "pitfalls": { "type": "array", "items": { "type": "string" } },
+    "calibration_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["input", "output", "gold_label", "explanation"],
+        "properties": {
+          "input": { "type": "string" },
+          "output": { "type": "string" },
+          "gold_label": { "type": "string" },
+          "explanation": { "type": "string" }
+        }
+      }
+    }
+  }
+}

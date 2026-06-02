@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["criteria", "overall_confidence", "summary"],
+  "properties": {
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion_name", "score", "evidence", "confidence", "failed"],
+        "properties": {
+          "criterion_name": { "type": "string" },
+          "score": { "type": ["string", "number", "boolean"] },
+          "evidence": { "type": "string" },
+          "confidence": { "type": "number" },
+          "failed": { "type": "boolean" }
+        }
+      }
+    },
+    "overall_confidence": { "type": "number" },
+    "summary": { "type": "string" }
+  }
+}

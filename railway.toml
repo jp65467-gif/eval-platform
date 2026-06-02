@@ -1,0 +1,44 @@
+# Railway deployment configuration
+# Defines all services in the monorepo
+
+version: "2"
+
+services:
+  backend:
+    source:
+      repo: .
+    build:
+      builder: DOCKERFILE
+      dockerfilePath: backend/Dockerfile
+    deploy:
+      startCommand: "alembic upgrade head && python -m scripts.seed_demo && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+      healthcheckPath: /health
+      restartPolicyType: ON_FAILURE
+    variables:
+      APP_ENV: production
+      OFFLINE_MODE: "false"
+      ENABLE_PROLIFIC: "false"
+      # Set these in Railway dashboard:
+      # DATABASE_URL: (auto-set by Railway Postgres plugin)
+      # REDIS_URL: (auto-set by Railway Redis plugin)
+      # ANTHROPIC_API_KEY: your-key
+      # PROLIFIC_API_KEY: your-key
+      # JWT_SIGNING_SECRET: generate-a-secret
+      # AUTH_SECRET: generate-a-secret
+      # NEXT_PUBLIC_API_BASE_URL: https://your-backend.railway.app
+
+  frontend:
+    source:
+      repo: .
+    build:
+      builder: DOCKERFILE
+      dockerfilePath: frontend/Dockerfile
+    deploy:
+      startCommand: "node server.js"
+      healthcheckPath: /
+      restartPolicyType: ON_FAILURE
+    variables:
+      NODE_ENV: production
+      # Set these in Railway dashboard:
+      # NEXT_PUBLIC_API_BASE_URL: https://your-backend.railway.app
+      # NEXTAUTH_URL: https://your-frontend.railway.app

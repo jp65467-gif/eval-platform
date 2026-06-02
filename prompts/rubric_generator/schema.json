@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rubric_name", "criteria"],
+  "properties": {
+    "rubric_name": { "type": "string" },
+    "criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "definition", "objective", "scale", "anchors", "positive_example", "negative_example", "default_presentation_mode"],
+        "properties": {
+          "name": { "type": "string" },
+          "definition": { "type": "string" },
+          "objective": { "type": "boolean" },
+          "scale": { "type": "string", "enum": ["binary", "ordinal_1_5", "pairwise_preference"] },
+          "anchors": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "positive_example": { "type": "string" },
+          "negative_example": { "type": "string" },
+          "default_presentation_mode": { "type": "string", "enum": ["pre_fill", "commit_first", "blind"] }
+        }
+      }
+    }
+  }
+}
