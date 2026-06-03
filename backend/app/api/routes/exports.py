@@ -1,6 +1,8 @@
 """Export API routes."""
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -9,8 +11,10 @@ from app.db.session import get_db
 from app.services.aggregation.metrics import aggregate_scores, cohens_kappa, krippendorffs_alpha, spearman_rho
 from app.services.export import build_annotation_export_rows, export_csv, export_jsonl, export_pdf_report
 from app.services.repositories import EvaluationRunRepository
+from app.services.storage import StorageService
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _get_run_export_data(run_id: str, db: Session) -> dict:
@@ -26,6 +30,11 @@ def export_run_csv(run_id: str, db: Session = Depends(get_db)) -> Response:
     repo = EvaluationRunRepository(db)
     rows = repo.get_flat_annotation_rows(run_id)
     content = export_csv(rows)
+    try:
+        store = StorageService()
+        store.put_export(run_id, "csv", content.encode())
+    except Exception as e:
+        logger.warning(f"Export CSV storage failed for run {run_id}: {e}")
     return Response(
         content=content,
         media_type="text/csv",
@@ -38,6 +47,11 @@ def export_run_jsonl(run_id: str, db: Session = Depends(get_db)) -> Response:
     repo = EvaluationRunRepository(db)
     rows = repo.get_flat_annotation_rows(run_id)
     content = export_jsonl(rows)
+    try:
+        store = StorageService()
+        store.put_export(run_id, "jsonl", content.encode())
+    except Exception as e:
+        logger.warning(f"Export JSONL storage failed for run {run_id}: {e}")
     return Response(
         content=content,
         media_type="application/x-ndjson",
@@ -58,6 +72,11 @@ def export_run_pdf(run_id: str, db: Session = Depends(get_db)) -> Response:
         insight_report=run_summary.get("insight_report", ""),
         criteria_stats=run_summary.get("criteria_stats", {}),
     )
+    try:
+        store = StorageService()
+        store.put_export(run_id, "pdf", content)
+    except Exception as e:
+        logger.warning(f"Export PDF storage failed for run {run_id}: {e}")
     return Response(
         content=content,
         media_type="application/pdf",

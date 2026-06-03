@@ -57,14 +57,20 @@ def export_pdf_report(
     lines += ["", "=== INSIGHT REPORT ===", insight_report]
 
     text = "\n".join(lines)
-    # Minimal valid PDF envelope (text-only, no images)
+    # Escape PDF special characters and enforce max length
+    safe_text = text[:2000].replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    safe_text = "".join(c for c in safe_text if ord(c) < 128)  # ASCII-only for Courier
+
+    stream_bytes = f"BT /F1 10 Tf 40 750 Td ({safe_text}) Tj ET".encode("utf-8")
+    stream_len = len(stream_bytes)
+
     pdf_content = f"""%PDF-1.4
 1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
 3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
-4 0 obj<</Length {len(text) + 50}>>
+4 0 obj<</Length {stream_len}>>
 stream
-BT /F1 10 Tf 40 750 Td ({text[:2000].replace('(', '').replace(')', '')}) Tj ET
+""".encode("utf-8") + stream_bytes + f"""
 endstream
 endobj
 5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Courier>>endobj
@@ -73,8 +79,8 @@ xref
 trailer<</Size 6/Root 1 0 R>>
 startxref
 0
-%%EOF"""
-    return pdf_content.encode("utf-8")
+%%EOF""".encode("utf-8")
+    return pdf_content
 
 
 def build_annotation_export_rows(

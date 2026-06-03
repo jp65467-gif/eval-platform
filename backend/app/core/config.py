@@ -29,6 +29,14 @@ class Settings(BaseSettings):
     prolific_webhook_secret: str | None = Field(default=None, alias="PROLIFIC_WEBHOOK_SECRET")
     jwt_signing_secret: str = Field(default="change-me", alias="JWT_SIGNING_SECRET")
     auth_secret: str = Field(default="change-me", alias="AUTH_SECRET")
+
+    def __init__(self, **kwargs: object) -> None:
+        super().__init__(**kwargs)
+        if self.app_env == "production":
+            if self.jwt_signing_secret == "change-me":
+                raise ValueError("JWT_SIGNING_SECRET must be set in production")
+            if self.auth_secret == "change-me":
+                raise ValueError("AUTH_SECRET must be set in production")
     nextauth_url: str = Field(default="http://localhost:3000", alias="NEXTAUTH_URL")
     next_public_api_base_url: str = Field(default="http://localhost:8000", alias="NEXT_PUBLIC_API_BASE_URL")
     offline_mode: bool = Field(default=True, alias="OFFLINE_MODE")

@@ -1,6 +1,7 @@
 import { bootstrapDemoState, fetchPersistentDatasets, fetchPersistentRuns } from '@/lib/api/dashboard';
 import { fetchDemoProject } from '@/lib/api/demo';
 import { DashboardView } from '@/features/dashboard/dashboard-view';
+import { AuthGuard } from '@/components/auth-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,5 +23,9 @@ export default async function DashboardPage() {
     persistentRuns: runs,
   };
 
-  return <DashboardView project={hydratedProject as typeof project & { persistentRuns: typeof runs }} />;
+  return (
+    <AuthGuard>
+      <DashboardView project={hydratedProject as typeof project & { persistentRuns: typeof runs }} />
+    </AuthGuard>
+  );
 }

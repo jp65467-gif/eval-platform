@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { isLoggedIn, logoutUser } from '@/lib/api/auth';
+import { AuthCheck } from './auth-check';
 
 export default function HomePage() {
   return (
@@ -12,12 +14,23 @@ export default function HomePage() {
         </p>
       </div>
       <div className="flex gap-4">
-        <Link className="rounded-md bg-sky-500 px-4 py-2 font-medium text-slate-950" href="/dashboard">
-          Open demo dashboard
-        </Link>
-        <Link className="rounded-md border border-slate-700 px-4 py-2 font-medium" href="/annotate/demo-token">
-          Open annotation preview
-        </Link>
+        <AuthCheck
+          loggedIn={
+            <>
+              <Link className="rounded-md bg-sky-500 px-4 py-2 font-medium text-slate-950" href="/dashboard">
+                Open dashboard
+              </Link>
+              <Link className="rounded-md border border-slate-700 px-4 py-2 font-medium" href="/annotate/demo-token">
+                Open annotation preview
+              </Link>
+            </>
+          }
+          loggedOut={
+            <Link className="rounded-md bg-sky-500 px-4 py-2 font-medium text-slate-950" href="/auth">
+              Sign in
+            </Link>
+          }
+        />
       </div>
     </main>
   );

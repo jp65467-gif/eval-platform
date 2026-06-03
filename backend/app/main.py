@@ -19,3 +19,24 @@ app.add_middleware(
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "env": settings.app_env}
+
+
+@app.get("/healthz")
+def healthz() -> dict[str, str]:
+    """Kubernetes-style liveness probe — no DB/Redis dependency."""
+    return {"status": "ok"}
+
+
+@app.get("/readyz")
+def readyz() -> dict[str, str]:
+    """Readiness probe — checks DB connectivity."""
+    try:
+        from sqlalchemy import text
+        from app.db.session import SessionLocal
+        db = SessionLocal()
+        db.execute(text("SELECT 1"))
+        db.close()
+        return {"status": "ok"}
+    except Exception:
+        from fastapi.responses import Response
+        return Response(content='{"status": "not ready"}', media_type="application/json", status_code=503)

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { authFetch } from '@/lib/api/fetch-wrapper';
 
 export const AnnotationTaskSchema = z.object({
   task_token: z.string(),
@@ -39,7 +40,7 @@ export type AnnotationTask = z.infer<typeof AnnotationTaskSchema>;
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8000';
 
 export async function fetchAnnotationTask(taskToken: string): Promise<AnnotationTask> {
-  const response = await fetch(`${API_BASE}/api/annotation/tasks/${taskToken}`, { cache: 'no-store' });
+  const response = await authFetch(`${API_BASE}/api/annotation/tasks/${taskToken}`, { cache: 'no-store' });
   if (!response.ok) {
     throw new Error('Failed to load annotation task');
   }
@@ -47,7 +48,7 @@ export async function fetchAnnotationTask(taskToken: string): Promise<Annotation
 }
 
 export async function submitAnnotationTask(taskToken: string, criteria: AnnotationTask['criteria']): Promise<{ submitted: boolean }> {
-  const response = await fetch(`${API_BASE}/api/annotation/tasks/${taskToken}/submit`, {
+  const response = await authFetch(`${API_BASE}/api/annotation/tasks/${taskToken}/submit`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ task_token: taskToken, criteria }),

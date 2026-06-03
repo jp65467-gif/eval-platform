@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -14,6 +15,7 @@ class StoredAnnotationTask:
     submission_payload: dict[str, Any] = field(default_factory=dict)
 
 
+_TASKS_LOCK = threading.RLock()
 _TASKS: dict[str, StoredAnnotationTask] = {
     'demo-token': StoredAnnotationTask(
         task_token='demo-token',
@@ -76,12 +78,16 @@ _TASKS: dict[str, StoredAnnotationTask] = {
 
 class AnnotationSessionService:
     def get_task(self, task_token: str) -> StoredAnnotationTask:
-        return _TASKS[task_token]
+        with _TASKS_LOCK:
+            return _TASKS[task_token]
 
     def submit(self, task_token: str, criteria: list[dict[str, Any]]) -> dict[str, Any]:
-        task = self.get_task(task_token)
-        task.submitted = True
-        task.submission_payload = {'criteria': criteria}
+        if not isinstance(criteria, list) or not criteria:
+            raise ValueError("criteria must be a non-empty list")
+        with _TASKS_LOCK:
+            task = _TASKS[task_token]
+            task.submitted = True
+            task.submission_payload = {'criteria': criteria}
         return {
             'task_token': task_token,
             'submitted': True,

@@ -104,6 +104,7 @@ def _get_current_user_optional(
                     workspace_id=str(api_key.workspace_id),
                     email="api@key",
                 )
+        return None  # Invalid API key — don't fall through to JWT
 
     # JWT bearer auth
     if authorization and authorization.startswith("Bearer "):
@@ -116,7 +117,7 @@ def _get_current_user_optional(
                 email=payload.get("email", ""),
             )
         except ValueError:
-            pass
+            return None  # Invalid token — don't proceed
 
     return None
 

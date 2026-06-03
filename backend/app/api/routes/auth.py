@@ -26,6 +26,12 @@ class LoginRequest(BaseModel):
     password: str  # placeholder — swap for Clerk/OAuth in production
 
 
+class SignupRequest(BaseModel):
+    email: str
+    password: str
+    display_name: str
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -52,7 +58,9 @@ def login(request: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     workspace = db.scalar(select(Workspace).limit(1))
-    workspace_id = str(workspace.id) if workspace else ""
+    if workspace is None:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="No workspace configured")
+    workspace_id = str(workspace.id)
 
     token = create_jwt(
         {"sub": str(user.id), "email": user.email, "workspace_id": workspace_id},
@@ -120,6 +128,47 @@ def revoke_api_key(
         target_id=str(api_key.id),
     )
     return {"revoked": True}
+
+
+@router.post("/signup", response_model=TokenResponse)
+def signup(request: SignupRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    settings = get_settings()
+    existing = db.scalar(select(User).where(User.email == request.email))
+    if existing is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+
+    user = User(email=request.email, display_name=request.display_name)
+    db.add(user)
+    db.flush()
+
+    workspace = db.scalar(select(Workspace).limit(1))
+    if workspace is None:
+        db.begin()
+        try:
+            from app.models.core import Organization
+            org = Organization(name=f"{request.display_name}'s Organization")
+            db.add(org)
+            db.flush()
+            workspace = Workspace(organization_id=org.id, name="Default Workspace", slug=f"ws-{user.id[:8]}")
+            db.add(workspace)
+            db.flush()
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create workspace")
+
+    db.commit()
+
+    token = create_jwt(
+        {"sub": str(user.id), "email": user.email, "workspace_id": str(workspace.id)},
+        settings.jwt_signing_secret,
+    )
+    return TokenResponse(
+        access_token=token,
+        user_id=str(user.id),
+        workspace_id=str(workspace.id),
+        email=user.email,
+    )
 
 
 @router.get("/me")

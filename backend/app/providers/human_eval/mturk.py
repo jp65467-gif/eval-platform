@@ -35,8 +35,8 @@ class MTurkProvider(HumanEvalProvider):
                 "mturk",
                 region_name="us-east-1",
                 endpoint_url=endpoint,
-                aws_access_key_id=getattr(settings, "aws_access_key_id", None) or "AWS_ACCESS_KEY_ID_PLACEHOLDER",
-                aws_secret_access_key=getattr(settings, "aws_secret_access_key", None) or "AWS_SECRET_ACCESS_KEY_PLACEHOLDER",
+                aws_access_key_id=getattr(settings, "aws_access_key_id", None),
+                aws_secret_access_key=getattr(settings, "aws_secret_access_key", None),
             )
         except ImportError:
             self._client = None
@@ -125,13 +125,54 @@ class MTurkProvider(HumanEvalProvider):
         return results
 
     def cancel_task_batch(self, external_task_id: str) -> None:
+        import logging
+        logger = logging.getLogger(__name__)
         client = self._require_client()
         hit_ids: list[str] = json.loads(external_task_id)
         for hit_id in hit_ids:
             try:
                 client.update_expiration_for_hit(HITId=hit_id, ExpireAt=0)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"MTurk cancel failed for HIT {hit_id}: {e}")
+
+    def approve_assignment(self, assignment_id: str, feedback: str = "") -> dict[str, Any]:
+        """Approve a submitted assignment and optionally pay a bonus."""
+        client = self._require_client()
+        client.approve_assignment(AssignmentId=assignment_id, RequesterFeedback=feedback)
+        return {"assignment_id": assignment_id, "status": "approved"}
+
+    def reject_assignment(self, assignment_id: str, feedback: str) -> dict[str, Any]:
+        """Reject a submitted assignment with required feedback."""
+        client = self._require_client()
+        client.reject_assignment(AssignmentId=assignment_id, RequesterFeedback=feedback)
+        return {"assignment_id": assignment_id, "status": "rejected"}
+
+    def parse_answer_xml(self, answer_xml: str) -> dict[str, Any]:
+        """Parse MTurk Answer XML into a dict of QuestionIdentifier → FreeText."""
+        if not answer_xml:
+            return {}
+        try:
+            root = ET.fromstring(answer_xml)
+            ns = {"mt": "http://mechanicalturk.amazonaws.com/AWSMechanicalTurkDataSchemas/2005-10-01/QuestionFormAnswers.xsd"}
+            answers: dict[str, Any] = {}
+            for ans in root.findall(".//mt:Answer", ns):
+                qid = ans.findtext("mt:QuestionIdentifier", "", ns)
+                free = ans.findtext("mt:FreeText", "", ns)
+                answers[qid] = free
+            return answers
+        except ET.ParseError:
+            return {"raw": answer_xml}
+
+    def grant_bonus(self, assignment_id: str, worker_id: str, amount_usd: str, reason: str) -> dict[str, Any]:
+        """Pay a bonus to a worker. Amount must be > $0.01."""
+        client = self._require_client()
+        client.send_bonus(
+            WorkerId=worker_id,
+            BonusAmount=amount_usd,
+            AssignmentId=assignment_id,
+            Reason=reason,
+        )
+        return {"assignment_id": assignment_id, "worker_id": worker_id, "bonus": amount_usd}
 
     def validate_webhook(self, payload: bytes, signature: str | None) -> bool:
         # MTurk uses SNS notifications — validate SNS message signature
